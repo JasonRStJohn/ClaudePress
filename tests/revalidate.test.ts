@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const hook = readFileSync(new URL('../backend/pb_hooks/revalidate.pb.js', import.meta.url), 'utf8')
 
-function loadHooks() {
+function loadHooks(extraCollections = '') {
   const callbacks: Record<string, (event: unknown) => void> = {}
   const send = vi.fn(() => ({ statusCode: 200 }))
   const error = vi.fn()
@@ -12,7 +12,11 @@ function loadHooks() {
     onRecordAfterCreateSuccess: (fn: typeof callbacks.create) => { callbacks.create = fn },
     onRecordAfterUpdateSuccess: (fn: typeof callbacks.update) => { callbacks.update = fn },
     onRecordAfterDeleteSuccess: (fn: typeof callbacks.delete) => { callbacks.delete = fn },
-    $os: { getenv: (key: string) => key.endsWith('_URL') ? 'http://frontend/api/revalidate' : 'fixture' },
+    $os: { getenv: (key: string) => ({
+      NUXT_REVALIDATE_URL: 'http://frontend/api/revalidate',
+      NUXT_REVALIDATE_SECRET: 'fixture',
+      NUXT_REVALIDATE_COLLECTIONS: extraCollections,
+    }[key]) },
     $http: { send },
     console: { error },
   })
@@ -27,6 +31,31 @@ describe('PocketBase revalidation', () => {
     expect(next).toHaveBeenCalledOnce()
     expect(send).toHaveBeenCalledWith(expect.objectContaining({
       method: 'POST', body: JSON.stringify({ secret: 'fixture', paths: ['/'] }),
+    }))
+  })
+
+  it.each(['create', 'update', 'delete'])('revalidates site collections on %s', action => {
+    const { callbacks, send } = loadHooks('home_content, services,work')
+    for (const name of ['home_content', 'services', 'work']) {
+      callbacks[action]({ record: { collection: () => ({ name }) }, next: vi.fn() })
+    }
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      body: JSON.stringify({ secret: 'fixture', paths: ['*'] }),
+    }))
+  })
+
+  it('requires an exact opt-in and preserves built-in paths', () => {
+    const event = (name: string) => ({ record: { collection: () => ({ name }) }, next: vi.fn() })
+    const defaults = loadHooks()
+    defaults.callbacks.update(event('work'))
+    expect(defaults.send).not.toHaveBeenCalled()
+    const { callbacks, send } = loadHooks('work, pages')
+    callbacks.update(event('worker'))
+    callbacks.update(event('pages'))
+    expect(send).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      body: JSON.stringify({ secret: 'fixture', paths: ['/'] }),
     }))
   })
 

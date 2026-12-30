@@ -61,7 +61,11 @@ the content change.
 - Give each site its own non-default secret. Set `NUXT_REVALIDATE_URL` on
   PocketBase to the internal frontend endpoint and `NUXT_REVALIDATE_SECRET`
   to the shared value.
-- Set the same value at runtime on the frontend. `NUXT_REVALIDATE_SECRET`
+- To include site-specific collections, set `NUXT_REVALIDATE_COLLECTIONS`
+  on PocketBase to a comma-separated list of exact collection names, for
+  example `home_content,services,work`. Each triggers site-wide route
+  revalidation. Omitting this variable keeps the built-in list unchanged.
+- Set the same secret at runtime on the frontend. `NUXT_REVALIDATE_SECRET`
   takes precedence over the existing Compose variable `REVALIDATE_SECRET`.
   Keep it out of public runtime config and build arguments.
 - Rebuild both the backend hook image and frontend when adopting this change.
