@@ -23,13 +23,12 @@ function revalidate(e) {
   try {
     const url    = $os.getenv('NUXT_REVALIDATE_URL')
     const secret = $os.getenv('NUXT_REVALIDATE_SECRET')
-    const name   = e.record.collectionName
-                ?? e.record.collection?.name
-                ?? e.record.collection?.().name
+    const name   = e.record.collection().name
     const paths  = PATHS_FOR[name]
     if (url && secret && paths) {
-      $http.send({ url, method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const response = $http.send({ url, method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ secret, paths }), timeout: 5 })
+      if (response.statusCode >= 400) console.error('[revalidate] HTTP', response.statusCode)
     }
   } catch (err) {
     console.error('[revalidate] failed:', err)

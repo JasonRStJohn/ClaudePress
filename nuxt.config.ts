@@ -24,7 +24,7 @@ export default defineNuxtConfig({
     pbUrl: process.env.POCKETBASE_URL || 'http://backend:8090',
 
     // Secret used by the ISR revalidate webhook (PocketBase hook -> Nuxt).
-    revalidateSecret: process.env.REVALIDATE_SECRET || '',
+    revalidateSecret: '',
 
     // /sitemap.xml inputs (server/routes/sitemap.xml.ts). postsPath is where
     // posts are served ('' = none); extraPaths are routes the site owns in

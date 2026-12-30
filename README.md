@@ -6,7 +6,7 @@ forms — in an afternoon, self-hosted, with no PHP and no plugin sprawl.
 
 ## Stack
 
-- **Nuxt 3** (SSR + ISR) — frontend, SEO-friendly, cached
+- **Nuxt 3** — server-rendered frontend with configurable route caching
 - **PocketBase** v0.36.8 (pinned) — SQLite + admin UI + REST + auth
 - **Tailwind CSS** — styling
 - **Docker Compose** — one command to run the whole stack
@@ -50,6 +50,41 @@ The layer handles the two-URL problem that bit us on Argyle:
 - `runtimeConfig.public.pbUrl` — client-side (e.g. `https://cms.example.com`)
 
 `composables/usePb.ts` picks the right one based on `import.meta.server`.
+
+## Cache revalidation
+
+After a successful create, update or delete in a collection listed in
+`backend/pb_hooks/revalidate.pb.js`, PocketBase sends a POST to the site's
+`/api/revalidate` endpoint. A rejected webhook is logged. It does not roll back
+the content change.
+
+- Give each site its own non-default secret. Set `NUXT_REVALIDATE_URL` on
+  PocketBase to the internal frontend endpoint and `NUXT_REVALIDATE_SECRET`
+  to the shared value.
+- Set the same value at runtime on the frontend. `NUXT_REVALIDATE_SECRET`
+  takes precedence over the existing Compose variable `REVALIDATE_SECRET`.
+  Keep it out of public runtime config and build arguments.
+- Rebuild both the backend hook image and frontend when adopting this change.
+  There is no database migration.
+
+A valid nonempty path list clears the site's Nitro route responses. Nitro
+hashes route keys, and one edit can affect several pages and the sitemap.
+The returned `revalidated` count measures entries removed. Function caches,
+external proxies and other processes with separate storage are outside this
+purge. Sites sharing a storage service need distinct cache namespaces.
+
+The layer's `isr` rules depend on the deployment platform. The local
+`node-server` builds tested on Nuxt 3 and 4 did not populate a sitemap cache
+from `isr` alone. A 200 response with zero removals proves the webhook ran,
+but does not demonstrate eviction. To verify eviction in an isolated build,
+temporarily use `{ swr: 3600 }` for `/sitemap.xml`, warm the sitemap, then
+create, rename and delete a published page. Check for a positive removal
+count and the correct sitemap on the first read after each change.
+
+Keep account, admin, form submission and personalized routes uncached.
+Before adding public route caches in a consumer, check that all collections
+rendered there trigger revalidation, including any site-specific collections.
+Use a fresh response for availability data until that coverage is verified.
 
 ## SEO & social share cards
 
