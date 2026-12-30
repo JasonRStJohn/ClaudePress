@@ -1,0 +1,10 @@
+**/node_modules
+**/.git
+**/.nuxt
+**/.output
+**/.env*
+**/.worktrees
+**/pb_data
+**/.superpowers
+**/backend
+**/docs

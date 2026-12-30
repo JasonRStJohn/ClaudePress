@@ -74,6 +74,9 @@ export default defineNuxtConfig({
     domains: [],
   },
 
+  // Resolve the sanitizer from the consuming site so SSR can ship its relative imports.
+  vite: { resolve: { dedupe: ['sanitize-html'] } },
+
   nitro: {
     // Enable ISR for pages extending sites will typically cache.
     // Consuming site can override per-route under `routeRules`.

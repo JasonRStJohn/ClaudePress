@@ -1,12 +1,12 @@
 # ClaudePress
 
-A reusable Nuxt 3 + PocketBase layer for small client-editable sites. The goal:
+A reusable Nuxt 4 + PocketBase layer for small client-editable sites. The goal:
 spin up a WordPress-style content site — pages, posts, nav, media, documents,
 forms — in an afternoon, self-hosted, with no PHP and no plugin sprawl.
 
 ## Stack
 
-- **Nuxt 3** — server-rendered frontend with configurable route caching
+- **Nuxt 4** — server-rendered frontend with configurable route caching
 - **PocketBase** v0.36.8 (pinned) — SQLite + admin UI + REST + auth
 - **Tailwind CSS** — styling
 - **Docker Compose** — one command to run the whole stack
